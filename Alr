@@ -1,0 +1,485 @@
+const express = require('express');
+const app = express();
+
+// ==========================================
+// YOUR HIDDEN WEBHOOK URL GOES HERE
+// ==========================================
+const WEBHOOK_URL = 'https://discord.com/api/webhooks/YOUR/ACTUAL/WEBHOOK/HERE';
+
+app.use(express.json());
+
+// API Endpoint (Hides Webhook from Client Inspection)
+app.post('/api/send', async (req, res) => {
+  const { message, username, avatar_url } = req.body;
+
+  if (!WEBHOOK_URL || WEBHOOK_URL.includes('YOUR/ACTUAL/WEBHOOK')) {
+    return res.status(500).json({ error: 'SYSTEM OVERRIDE: Webhook URL is missing or unconfigured.' });
+  }
+
+  try {
+    const payload = { content: message };
+    if (username) payload.username = username;
+    if (avatar_url) payload.avatar_url = avatar_url;
+
+    const response = await fetch(WEBHOOK_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+
+    if (response.ok) {
+      res.json({ success: true });
+    } else {
+      res.status(response.status).json({ error: `TRANSMISSION FAILED: Status ${response.status}` });
+    }
+  } catch (err) {
+    res.status(500).json({ error: `CRITICAL FAILURE: ${err.message}` });
+  }
+});
+
+// Single-Page Cyberpunk Application
+app.get('/', (req, res) => {
+  res.send(`
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+      <meta charset="UTF-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <title>NEURAL LINK // WEBHOOK DISPATCH</title>
+      <style>
+        :root {
+          --neon-cyan: #00f3ff;
+          --neon-magenta: #ff0055;
+          --neon-purple: #b026ff;
+          --bg-dark: #05070f;
+          --glass-bg: rgba(13, 19, 33, 0.75);
+          --glass-border: rgba(0, 243, 255, 0.2);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+
+        body {
+          background-color: var(--bg-dark);
+          color: #f0f6fc;
+          min-height: 100vh;
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          padding: 1rem;
+          overflow-x: hidden;
+          position: relative;
+        }
+
+        /* Animated Grid Overlay */
+        .bg-grid {
+          position: fixed;
+          top: 0; left: 0; width: 100vw; height: 100vh;
+          background-image: 
+            linear-gradient(to right, rgba(0, 243, 255, 0.05) 1px, transparent 1px),
+            linear-gradient(to bottom, rgba(0, 243, 255, 0.05) 1px, transparent 1px);
+          background-size: 40px 40px;
+          z-index: 1;
+          pointer-events: none;
+        }
+
+        /* Glow Orbs */
+        .orb {
+          position: fixed;
+          border-radius: 50%;
+          filter: blur(90px);
+          opacity: 0.35;
+          z-index: 1;
+          pointer-events: none;
+          animation: float 10s ease-in-out infinite alternate;
+        }
+        .orb-1 { top: -10%; left: -10%; width: 50vw; height: 50vw; background: var(--neon-cyan); }
+        .orb-2 { bottom: -10%; right: -10%; width: 50vw; height: 50vw; background: var(--neon-magenta); animation-delay: -5s; }
+
+        @keyframes float {
+          0% { transform: translate(0, 0) scale(1); }
+          100% { transform: translate(30px, 50px) scale(1.1); }
+        }
+
+        /* Glass Container */
+        .container {
+          position: relative;
+          z-index: 10;
+          background: var(--glass-bg);
+          backdrop-filter: blur(16px);
+          -webkit-backdrop-filter: blur(16px);
+          border: 1px solid var(--glass-border);
+          border-radius: 20px;
+          padding: 2rem;
+          width: 100%;
+          max-width: 480px;
+          box-shadow: 0 0 40px rgba(0, 243, 255, 0.15), inset 0 0 20px rgba(0, 243, 255, 0.05);
+          transition: border-color 0.3s ease;
+        }
+
+        .header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 1.5rem;
+          border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+          padding-bottom: 1rem;
+        }
+
+        .title-group h2 {
+          font-size: 1.25rem;
+          letter-spacing: 2px;
+          text-transform: uppercase;
+          background: linear-gradient(90deg, var(--neon-cyan), var(--neon-purple));
+          -webkit-background-clip: text;
+          -webkit-text-fill-color: transparent;
+        }
+
+        .status-badge {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          font-size: 0.75rem;
+          text-transform: uppercase;
+          letter-spacing: 1px;
+          color: var(--neon-cyan);
+        }
+
+        .pulse-dot {
+          width: 8px;
+          height: 8px;
+          background-color: var(--neon-cyan);
+          border-radius: 50%;
+          box-shadow: 0 0 10px var(--neon-cyan);
+          animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+          0%, 100% { opacity: 1; transform: scale(1); }
+          50% { opacity: 0.4; transform: scale(0.8); }
+        }
+
+        .sound-toggle {
+          background: transparent;
+          border: 1px solid var(--glass-border);
+          color: var(--neon-cyan);
+          padding: 4px 8px;
+          border-radius: 6px;
+          font-size: 0.75rem;
+          cursor: pointer;
+        }
+
+        .form-group {
+          margin-bottom: 1.25rem;
+        }
+
+        label {
+          display: block;
+          font-size: 0.75rem;
+          text-transform: uppercase;
+          letter-spacing: 1px;
+          color: #8b949e;
+          margin-bottom: 0.5rem;
+        }
+
+        input, textarea {
+          width: 100%;
+          background: rgba(5, 7, 15, 0.6);
+          border: 1px solid rgba(255, 255, 255, 0.1);
+          border-radius: 10px;
+          padding: 0.85rem;
+          color: #fff;
+          font-size: 0.95rem;
+          outline: none;
+          transition: all 0.3s ease;
+        }
+
+        input:focus, textarea:focus {
+          border-color: var(--neon-cyan);
+          box-shadow: 0 0 15px rgba(0, 243, 255, 0.25);
+        }
+
+        textarea {
+          min-height: 100px;
+          resize: vertical;
+        }
+
+        .meta-row {
+          display: flex;
+          justify-content: space-between;
+          font-size: 0.75rem;
+          color: #8b949e;
+          margin-top: 0.4rem;
+        }
+
+        /* Live Discord Card Preview */
+        .preview-card {
+          background: #2b2d31;
+          border-radius: 8px;
+          padding: 10px 14px;
+          margin-bottom: 1.25rem;
+          display: flex;
+          gap: 12px;
+          align-items: flex-start;
+          border-left: 4px solid var(--neon-cyan);
+        }
+
+        .avatar-preview {
+          width: 40px;
+          height: 40px;
+          border-radius: 50%;
+          background: #5865f2;
+          object-fit: cover;
+        }
+
+        .preview-body {
+          flex: 1;
+          overflow: hidden;
+        }
+
+        .preview-user {
+          font-weight: 600;
+          font-size: 0.9rem;
+          color: #f2f3f5;
+          margin-bottom: 2px;
+        }
+
+        .preview-text {
+          font-size: 0.85rem;
+          color: #dbdee1;
+          word-break: break-word;
+        }
+
+        /* Submit Button */
+        button.btn-submit {
+          width: 100%;
+          padding: 1rem;
+          background: linear-gradient(135deg, var(--neon-cyan), var(--neon-purple));
+          border: none;
+          border-radius: 10px;
+          color: #000;
+          font-weight: 800;
+          font-size: 0.9rem;
+          text-transform: uppercase;
+          letter-spacing: 2px;
+          cursor: pointer;
+          transition: all 0.3s ease;
+          box-shadow: 0 0 20px rgba(0, 243, 255, 0.4);
+        }
+
+        button.btn-submit:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 0 30px rgba(0, 243, 255, 0.7);
+        }
+
+        button.btn-submit:disabled {
+          opacity: 0.5;
+          cursor: not-allowed;
+          transform: none;
+        }
+
+        /* Status Toast */
+        #status {
+          margin-top: 1rem;
+          padding: 0.85rem;
+          border-radius: 8px;
+          font-size: 0.85rem;
+          text-align: center;
+          display: none;
+          letter-spacing: 0.5px;
+        }
+
+        .status-success {
+          background: rgba(0, 255, 170, 0.15);
+          border: 1px solid #00ffaa;
+          color: #00ffaa;
+          text-shadow: 0 0 10px rgba(0, 255, 170, 0.5);
+        }
+
+        .status-error {
+          background: rgba(255, 0, 85, 0.15);
+          border: 1px solid var(--neon-magenta);
+          color: var(--neon-magenta);
+          text-shadow: 0 0 10px rgba(255, 0, 85, 0.5);
+        }
+      </style>
+    </head>
+    <body>
+
+      <div class="bg-grid"></div>
+      <div class="orb orb-1"></div>
+      <div class="orb orb-2"></div>
+
+      <div class="container">
+        <div class="header">
+          <div class="title-group">
+            <h2>Neural Dispatch</h2>
+          </div>
+          <div style="display: flex; gap: 10px; align-items: center;">
+            <button class="sound-toggle" id="soundBtn">SFX: ON</button>
+            <div class="status-badge">
+              <div class="pulse-dot"></div> READY
+            </div>
+          </div>
+        </div>
+
+        <form id="dispatchForm">
+          <div class="form-group">
+            <label>Transmission Payload</label>
+            <textarea id="message" placeholder="Type neural directive..." required></textarea>
+            <div class="meta-row">
+              <span>FORMAT: DISCORD JSON</span>
+              <span id="charCount">0 / 2000</span>
+            </div>
+          </div>
+
+          <!-- Realtime Live Discord Preview -->
+          <label>Transmission Preview</label>
+          <div class="preview-card">
+            <img id="prevAvatar" class="avatar-preview" src="https://cdn.discordapp.com/embed/avatars/0.png" alt="Avatar">
+            <div class="preview-body">
+              <div class="preview-user" id="prevUser">Webhook Bot</div>
+              <div class="preview-text" id="prevMsg">Type your message above...</div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Custom Identifier Override (Optional)</label>
+            <input type="text" id="username" placeholder="Custom Bot Name">
+          </div>
+
+          <div class="form-group">
+            <label>Custom Avatar Image URL (Optional)</label>
+            <input type="url" id="avatarUrl" placeholder="https://i.imgur.com/example.png">
+          </div>
+
+          <button type="submit" class="btn-submit" id="sendBtn">INITIALIZE TRANSMISSION</button>
+        </form>
+
+        <div id="status"></div>
+      </div>
+
+      <script>
+        // Web Audio API Sound Effects Generator
+        let soundEnabled = true;
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playSound(type) {
+          if (!soundEnabled) return;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+
+          if (type === 'send') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(300, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(800, audioCtx.currentTime + 0.15);
+            gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.15);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.15);
+          } else if (type === 'success') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(523.25, audioCtx.currentTime); // C5
+            osc.frequency.setValueAtTime(659.25, audioCtx.currentTime + 0.1); // E5
+            gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.3);
+          } else if (type === 'error') {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+            osc.frequency.linearRampToValueAtTime(80, audioCtx.currentTime + 0.2);
+            gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.2);
+          }
+        }
+
+        document.getElementById('soundBtn').addEventListener('click', (e) => {
+          e.preventDefault();
+          soundEnabled = !soundEnabled;
+          e.target.innerText = soundEnabled ? 'SFX: ON' : 'SFX: OFF';
+        });
+
+        // Real-Time Preview Updates
+        const msgInput = document.getElementById('message');
+        const userInput = document.getElementById('username');
+        const avatarInput = document.getElementById('avatarUrl');
+
+        const prevMsg = document.getElementById('prevMsg');
+        const prevUser = document.getElementById('prevUser');
+        const prevAvatar = document.getElementById('prevAvatar');
+        const charCount = document.getElementById('charCount');
+
+        msgInput.addEventListener('input', () => {
+          prevMsg.innerText = msgInput.value.trim() || 'Type your message above...';
+          charCount.innerText = \`\${msgInput.value.length} / 2000\`;
+        });
+
+        userInput.addEventListener('input', () => {
+          prevUser.innerText = userInput.value.trim() || 'Webhook Bot';
+        });
+
+        avatarInput.addEventListener('input', () => {
+          prevAvatar.src = avatarInput.value.trim() || 'https://cdn.discordapp.com/embed/avatars/0.png';
+        });
+
+        // Form Submission Logic
+        document.getElementById('dispatchForm').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          
+          if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+          }
+
+          playSound('send');
+
+          const message = msgInput.value;
+          const username = userInput.value;
+          const avatar_url = avatarInput.value;
+          const statusDiv = document.getElementById('status');
+          const btn = document.getElementById('sendBtn');
+
+          statusDiv.style.display = 'none';
+          btn.disabled = true;
+          btn.innerText = 'TRANSMITTING...';
+
+          try {
+            const response = await fetch('/api/send', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ message, username, avatar_url })
+            });
+
+            const data = await response.json();
+
+            if (response.ok) {
+              playSound('success');
+              statusDiv.className = 'status-success';
+              statusDiv.innerText = '>>> TRANSMISSION ACKNOWLEDGED (200 OK)';
+              msgInput.value = '';
+              prevMsg.innerText = 'Type your message above...';
+              charCount.innerText = '0 / 2000';
+            } else {
+              throw new Error(data.error || 'NETWORK FAILURE');
+            }
+          } catch (err) {
+            playSound('error');
+            statusDiv.className = 'status-error';
+            statusDiv.innerText = `>>> ${err.message}`;
+          } finally {
+            statusDiv.style.display = 'block';
+            btn.disabled = false;
+            btn.innerText = 'INITIALIZE TRANSMISSION';
+          }
+        });
+      </script>
+    </body>
+    </html>
+  `);
+});
+
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => console.log(`[NEURAL CORE ONLINE] Listening on port ${PORT}`));
